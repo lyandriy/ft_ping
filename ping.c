@@ -73,7 +73,7 @@ void recv_ping(void)
                       (struct sockaddr *)&from, &from_len);
     if (bytes < 0)
     {
-        if (errno == EAGAIN || errno == EWOULDBLOCK)
+        if (errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR)
             return;
         if (g_cfg.verbose)
             warn("recvfrom");
@@ -92,7 +92,10 @@ void recv_ping(void)
     inet_ntop(AF_INET, &from.sin_addr, from_ip, sizeof(from_ip));
 
     if (icmp->type != ICMP_ECHOREPLY)
+    {
+        handle_icmp_error(buf, bytes, ip_hdr_len, from_ip);
         return ;
+    }
     if (ntohs(icmp->un.echo.id) != (uint16_t)(g_cfg.pid & 0xffff))
         return ;
     if (bytes < ip_hdr_len + ICMP_HEADER_SIZE + (int)sizeof(struct timeval))

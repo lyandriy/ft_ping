@@ -67,6 +67,8 @@ void        recv_ping(void);
 void        print_stats(void);
 void        handle_sigint(int sig);
 double      timeval_to_ms(struct timeval *tv);
+void        handle_icmp_error(uint8_t *buf, int bytes, int ip_hdr_len,
+                              const char *from_ip);
 
 
 #endif

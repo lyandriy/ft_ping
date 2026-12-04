@@ -1,6 +1,7 @@
 SRC = main.c \
 	  utils.c \
-	  ping.c
+	  ping.c \
+	  icmp_error.c
 
 OBJ = $(SRC:.c=.o)
 
