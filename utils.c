@@ -8,12 +8,10 @@ void print_man(void)
         "\n"
         " Options valid for all request types:\n"
         "\n"
-        "  -v                   verbose output\n"
+        "  -v, --verbose              verbose output\n"
         "\n"
-        "  -?                   give this help list\n"
-        "\n"
-        "Mandatory arguments to long options are mandatory"
-        " for short options too.\n"
+        "  -?, --help                 give this help list\n"
+        "      --usage                give a short usage message\n"
     );
 }
 
@@ -41,7 +39,7 @@ void resolve_host(const char *host)
 
     ret = getaddrinfo(host, NULL, &hints, &res);
     if (ret != 0)
-        errx(EX_NOHOST, "unknown host: %s", host);
+        errx(1, "unknown host");
     addr = (struct sockaddr_in *)res->ai_addr;
     inet_ntop(AF_INET, &addr->sin_addr, g_cfg.dest_ip, sizeof(g_cfg.dest_ip));
     memcpy(&g_cfg.dest_addr, addr, sizeof(g_cfg.dest_addr));

@@ -16,58 +16,79 @@ static void init_cfg(void)
     g_cfg.stats.rtt_max = 0.0;
 }
 
-static int parse_args(int argc, char **argv)
+/* Same messages and exit code (64 = EX_USAGE) as inetutils-2.0 */
+static void usage_error(const char *msg, const char *arg)
 {
-    int i;
-    int dest_found;
+    fprintf(stderr, "ft_ping: ");
+    fprintf(stderr, msg, arg);
+    fprintf(stderr, "\nTry 'ft_ping --help' or 'ft_ping --usage'"
+                    " for more information.\n");
+    exit(EX_USAGE);
+}
 
-    i = 1;
-    dest_found = 0;
-    while (i < argc)
+/* Short options can be grouped: -v? is the same as -v -? */
+static void parse_short_opts(const char *arg)
+{
+    char    opt[2];
+    int     j;
+
+    j = 1;
+    while (arg[j])
     {
-        if (strcmp(argv[i], "-?") == 0 || strcmp(argv[i], "--help") == 0)
+        if (arg[j] == 'v')
+            g_cfg.verbose = 1;
+        else if (arg[j] == '?')
         {
             print_man();
-            exit(2);
-        }
-        else if (strcmp(argv[i], "-v") == 0)
-            g_cfg.verbose = 1;
-        else if (argv[i][0] != '-')
-        {
-            if (dest_found)
-            {
-                fprintf(stderr, "ft_ping:usage error: extra argumnts\n");
-                return (1);
-            }
-            g_cfg.dest_str = argv[i];
-            dest_found = 1;
+            exit(0);
         }
         else
         {
-            fprintf(stderr, "ft_ping: invalid option -- '%s'\n", argv[i]);
-            fprintf(stderr, "Try 'ft_ping -?' for more information.\n");
-            return (1);
+            opt[0] = arg[j];
+            opt[1] = '\0';
+            usage_error("invalid option -- '%s'", opt);
         }
+        j++;
+    }
+}
+
+static void parse_args(int argc, char **argv)
+{
+    int i;
+
+    i = 1;
+    while (i < argc)
+    {
+        if (strcmp(argv[i], "--help") == 0)
+        {
+            print_man();
+            exit(0);
+        }
+        else if (strcmp(argv[i], "--usage") == 0)
+        {
+            printf("Usage: ft_ping [-v?] [--verbose] [--help] [--usage] HOST ...\n");
+            exit(0);
+        }
+        else if (strcmp(argv[i], "--verbose") == 0)
+            g_cfg.verbose = 1;
+        else if (strncmp(argv[i], "--", 2) == 0)
+            usage_error("unrecognized option '%s'", argv[i]);
+        else if (argv[i][0] == '-' && argv[i][1] != '\0')
+            parse_short_opts(argv[i]);
+        else if (g_cfg.dest_str)
+            usage_error("only one host is supported: '%s'", argv[i]);
+        else
+            g_cfg.dest_str = argv[i];
         i++;
     }
-    if (!dest_found)
-    {
-        fprintf(stderr, "ft_ping: usage error: Destination address requires\n");
-        return (1);
-    }
-    return (0);
+    if (!g_cfg.dest_str)
+        usage_error("missing host operand%s", "");
 }
 
 int main(int argc, char **argv)
 {
-    if (argc == 1)
-    {
-        fprintf(stderr, "ft_pung: usage error: Destination address requires\n");
-        return (1);
-    }
     init_cfg();
-    if (parse_args(argc, argv) != 0)
-        return (1);
+    parse_args(argc, argv);
 
     /*open socket*/
     g_cfg.sockfd = socket(AF_INET, SOCK_RAW, IPPROTO_ICMP);
@@ -91,7 +112,7 @@ int main(int argc, char **argv)
     /*print first line of ping*/
     printf("PING %s (%s): %d data bytes", g_cfg.dest_hostname, g_cfg.dest_ip, PING_PACKET_SIZE);
     if (g_cfg.verbose)
-        printf(", id0x%04x = %d", (unsigned)g_cfg.pid & 0xffff, (unsigned)g_cfg.pid & 0xffff);
+        printf(", id 0x%04x = %u", (unsigned)g_cfg.pid & 0xffff, (unsigned)g_cfg.pid & 0xffff);
     printf("\n");
 
     /*send pakages*/
