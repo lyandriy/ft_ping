@@ -27,13 +27,14 @@
 #define ICMP_HEADER_SIZE    8
 #define IP_HEADER_SIZE      20
 #define RECV_BUF_SIZE       1024
-#define DEFAULTT_TTL        64
+#define DEFAULT_TTL         64
 #define PING_INTERVAL       1
 
 typedef struct s_ping_stats
 {
     int     packets_sent;
     int     packets_recv;
+    int     packets_dup;
     double  rtt_min;
     double  rtt_max;
     double  rtt_sum;
@@ -52,6 +53,7 @@ typedef struct s_ping_cfg
     t_ping_stats        stats;
     int                 seq;
     pid_t               pid;
+    uint8_t             rcvd_tbl[65536 / 8];
 }   t_ping_cfg;
 
 extern t_ping_cfg   g_cfg;
@@ -66,7 +68,6 @@ uint16_t    checksum(void *buf, int len);
 void        recv_ping(void);
 void        print_stats(void);
 void        handle_sigint(int sig);
-double      timeval_to_ms(struct timeval *tv);
 void        handle_icmp_error(uint8_t *buf, int bytes, int ip_hdr_len,
                               const char *from_ip);
 

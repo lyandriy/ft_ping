@@ -9,7 +9,7 @@ static void init_cfg(void)
     memset(&g_cfg, 0, sizeof(g_cfg));
     g_cfg.sockfd = -1;
     g_cfg.verbose = 0;
-    g_cfg.ttl = DEFAULTT_TTL;
+    g_cfg.ttl = DEFAULT_TTL;
     g_cfg.seq = 0;
     g_cfg.pid = getpid();
     g_cfg.stats.rtt_min = 1e9;

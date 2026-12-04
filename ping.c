@@ -54,6 +54,21 @@ void send_ping(void)
         g_cfg.stats.packets_sent++;
 }
 
+/*
+** One bit per possible sequence number (65536 bits = 8 KiB).
+** Returns 1 if this seq was already received, otherwise marks it and returns 0.
+*/
+static int is_duplicate(uint16_t seq)
+{
+    uint8_t mask;
+
+    mask = 1 << (seq % 8);
+    if (g_cfg.rcvd_tbl[seq / 8] & mask)
+        return (1);
+    g_cfg.rcvd_tbl[seq / 8] |= mask;
+    return (0);
+}
+
 void recv_ping(void)
 {
     uint8_t             buf[RECV_BUF_SIZE];
@@ -64,8 +79,10 @@ void recv_ping(void)
     struct icmphdr      *icmp;
     int                 ip_hdr_len;
     struct timeval      recv_time;
-    struct timeval      *send_time;
+    struct timeval      send_time;
     double              rtt;
+    uint16_t            seq;
+    int                 dup;
     char                from_ip[INET_ADDRSTRLEN];
 
     from_len = sizeof(from);
@@ -100,20 +117,35 @@ void recv_ping(void)
         return ;
     if (bytes < ip_hdr_len + ICMP_HEADER_SIZE + (int)sizeof(struct timeval))
         return ;
+    /* checksum over a valid packet (checksum field included) gives 0 */
+    if (checksum(icmp, bytes - ip_hdr_len) != 0)
+    {
+        if (g_cfg.verbose)
+            printf("checksum mismatch from %s\n", from_ip);
+        return ;
+    }
 
-    send_time = (struct timeval *)(buf + ip_hdr_len + ICMP_HEADER_SIZE);
-    rtt = elapsed_ms(send_time, &recv_time);
+    memcpy(&send_time, buf + ip_hdr_len + ICMP_HEADER_SIZE, sizeof(send_time));
+    rtt = elapsed_ms(&send_time, &recv_time);
+    seq = ntohs(icmp->un.echo.sequence);
+    dup = is_duplicate(seq);
 
-    g_cfg.stats.packets_recv++;
-    if (rtt < g_cfg.stats.rtt_min)
-        g_cfg.stats.rtt_min = rtt;
-    if (rtt > g_cfg.stats.rtt_max)
-        g_cfg.stats.rtt_max = rtt;
-    g_cfg.stats.rtt_sum += rtt;
-    g_cfg.stats.rtt_sum_sq += rtt * rtt;
+    if (dup)
+        g_cfg.stats.packets_dup++;
+    else
+    {
+        g_cfg.stats.packets_recv++;
+        if (rtt < g_cfg.stats.rtt_min)
+            g_cfg.stats.rtt_min = rtt;
+        if (rtt > g_cfg.stats.rtt_max)
+            g_cfg.stats.rtt_max = rtt;
+        g_cfg.stats.rtt_sum += rtt;
+        g_cfg.stats.rtt_sum_sq += rtt * rtt;
+    }
 
-    printf("%d bytes from %s: icmp_seq=%d ttl=%d time=%.3f ms\n",
-            bytes - ip_hdr_len, from_ip, ntohs(icmp->un.echo.sequence), ip_hdr->ip_ttl, rtt);
+    printf("%d bytes from %s: icmp_seq=%u ttl=%d time=%.3f ms%s\n",
+            bytes - ip_hdr_len, from_ip, seq, ip_hdr->ip_ttl, rtt,
+            dup ? " (DUP!)" : "");
 }
 
 void ping_loop(void)
