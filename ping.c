@@ -54,20 +54,6 @@ void send_ping(void)
         g_cfg.stats.packets_sent++;
 }
 
-void ping(char *argv)
-{
-    int sockfd = socket(AF_INET, SOCK_RAW, IPPROTO_ICMP);
-    if (sockfd == -1)
-    {
-        err(EX_OSERR, "socket");
-    }
-    struct timeval tv;
-    tv.tv_sec = 1;
-    tv.tv_usec = 0;
-
-    setsockopt(sockfd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
-}
-
 void recv_ping(void)
 {
     uint8_t             buf[RECV_BUF_SIZE];
@@ -108,20 +94,20 @@ void recv_ping(void)
 
     if (ntohs(icmp->un.echo.id) != (uint16_t)(g_cfg.pid & 0xffff))
         return ;
-    
-        send_time = (struct timeval *)(buf + ip_hdr_len + ICMP_HEADER_SIZE);
-        rtt = elapsed_ms(send_time, & recv_time);
 
-        g_cfg.stats.packets_recv++;
-        if (rtt < g_cfg.stats.rtt_min)
-            g_cfg.stats.rtt_min = rtt;
-        if (rtt > g_cfg.stats.rtt_max)
-            g_cfg.stats.rtt_max = rtt;
-        g_cfg.stats.rtt_sum += rtt;
-        g_cfg.stats.rtt_sum_sq += rtt * rtt;
+    send_time = (struct timeval *)(buf + ip_hdr_len + ICMP_HEADER_SIZE);
+    rtt = elapsed_ms(send_time, &recv_time);
 
-        printf("%d bytes from %s: icmp_seq=%d ttl=%d time=%.3f ms\n",
-                bytes - ip_hdr_len, from_ip, ntohs(icmp->un.echo.sequence), ip_hdr->ip_ttl, rtt);
+    g_cfg.stats.packets_recv++;
+    if (rtt < g_cfg.stats.rtt_min)
+        g_cfg.stats.rtt_min = rtt;
+    if (rtt > g_cfg.stats.rtt_max)
+        g_cfg.stats.rtt_max = rtt;
+    g_cfg.stats.rtt_sum += rtt;
+    g_cfg.stats.rtt_sum_sq += rtt * rtt;
+
+    printf("%d bytes from %s: icmp_seq=%d ttl=%d time=%.3f ms\n",
+            bytes - ip_hdr_len, from_ip, ntohs(icmp->un.echo.sequence), ip_hdr->ip_ttl, rtt);
 }
 
 void ping_loop(void)

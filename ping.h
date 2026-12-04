@@ -55,7 +55,7 @@ typedef struct s_ping_cfg
 }   t_ping_cfg;
 
 extern t_ping_cfg   g_cfg;
-extern volatile int g_running;
+extern volatile sig_atomic_t g_running;
 
 void        print_man(void);
 void        resolve_host(const char *host);

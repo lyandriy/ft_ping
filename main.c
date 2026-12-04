@@ -1,6 +1,7 @@
 #include "ping.h"
 
-t_ping_cfg  g_cfg;
+t_ping_cfg              g_cfg;
+volatile sig_atomic_t   g_running = 1;
 
 
 static void init_cfg(void)

@@ -1,6 +1,6 @@
 SRC = main.c \
 	  utils.c \
-	  ping.c \
+	  ping.c
 
 OBJ = $(SRC:.c=.o)
 
@@ -8,19 +8,22 @@ NAME = ft_ping
 
 CC = gcc
 CFLAGS = -Wall -Werror -Wextra
+LDLIBS = -lm
 
 all: $(NAME)
 
-$(NAME) : $(OBJ)
-	$(CC) $(CFLAGS) $(OBJ) -o $(NAME)
+$(NAME): $(OBJ)
+	$(CC) $(CFLAGS) $(OBJ) -o $(NAME) $(LDLIBS)
+
+%.o: %.c ping.h
+	$(CC) $(CFLAGS) -c $< -o $@
 
 clean:
 	rm -f $(OBJ)
 
-fclean:
+fclean: clean
 	rm -f $(NAME)
 
 re: fclean all
 
-.PHONY: all, claen, fclean, re
-
+.PHONY: all clean fclean re
