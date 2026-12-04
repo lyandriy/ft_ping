@@ -68,8 +68,6 @@ void recv_ping(void)
     double              rtt;
     char                from_ip[INET_ADDRSTRLEN];
 
-    gettimeofday(&recv_time, NULL);
-
     from_len = sizeof(from);
     bytes = recvfrom(g_cfg.sockfd, buf, sizeof(buf),  0,
                       (struct sockaddr *)&from, &from_len);
@@ -81,6 +79,7 @@ void recv_ping(void)
             warn("recvfrom");
         return;
     }
+    gettimeofday(&recv_time, NULL);
 
     ip_hdr = (struct ip *)buf;
     ip_hdr_len = ip_hdr->ip_hl * 4;
@@ -92,7 +91,11 @@ void recv_ping(void)
 
     inet_ntop(AF_INET, &from.sin_addr, from_ip, sizeof(from_ip));
 
+    if (icmp->type != ICMP_ECHOREPLY)
+        return ;
     if (ntohs(icmp->un.echo.id) != (uint16_t)(g_cfg.pid & 0xffff))
+        return ;
+    if (bytes < ip_hdr_len + ICMP_HEADER_SIZE + (int)sizeof(struct timeval))
         return ;
 
     send_time = (struct timeval *)(buf + ip_hdr_len + ICMP_HEADER_SIZE);
